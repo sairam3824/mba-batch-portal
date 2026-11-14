@@ -17,7 +17,9 @@ export async function notify(...topics: Topic[]) {
     const res = await fetch(`${url.replace(/\/$/, '')}/realtime/v1/api/broadcast`, {
       method: 'POST',
       signal: ctrl.signal,
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      // Legacy keys (anon / service_role) are JWTs and also go in Authorization;
+      // the newer sb_secret_/sb_publishable_ keys belong in the apikey header only.
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: [{ topic: channel, event: 'change', payload: { topics, at: Date.now() } }] }),
     });
     if (!res.ok) console.warn(`[notify] broadcast failed: ${res.status}`);
