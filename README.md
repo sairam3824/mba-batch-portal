@@ -38,7 +38,7 @@ Deploys to **Vercel**. Data, admin accounts and the activity log live in **Supab
 
 ### 1. Supabase
 
-1. Create a project. A Mumbai (`ap-south-1`) region pairs with Vercel's `bom1` set in `vercel.json`. If you pick another region, change `regions` to match.
+1. Create a project. Set Vercel's `regions` in `vercel.json` to the one nearest your Supabase region (currently `syd1`, for ap-southeast-2 Sydney).
 2. **Realtime:** Project Settings → Realtime → make sure *public* channels are allowed (the default). Change notifications contain no data.
 3. **Create the schema**, either way:
    - **SQL Editor:** open `supabase/setup.sql`, paste all of it into Supabase → SQL Editor and click Run. It is safe to run again. The file is generated from `supabase/migrations/` by `npm run db:bundle`.
