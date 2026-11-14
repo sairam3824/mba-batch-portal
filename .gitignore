@@ -1,0 +1,22 @@
+# dependencies & builds
+node_modules
+dist
+*.tsbuildinfo
+
+# local databases
+data
+*.db
+*.db-*
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+admins.csv
+.vercel
+
+# OS / editor
+.DS_Store
+.idea
+.vscode
