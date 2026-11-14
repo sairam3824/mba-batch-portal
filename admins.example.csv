@@ -1,4 +1,4 @@
-name,email,role,username
-Priya Raman,priya.raman@college.edu,academic_admin,priya
-Arjun Mehta,arjun.mehta@college.edu,placement_admin,arjun
-Kavya Iyer,kavya.iyer@college.edu,committee_member,kavya
+name,email,role,username,password
+Priya Raman,priya.raman@college.edu,super_admin,priya,
+Arjun Mehta,arjun.mehta@college.edu,placement_admin,arjun,
+Kavya Iyer,kavya.iyer@college.edu,academic_admin,kavya,

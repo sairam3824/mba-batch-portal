@@ -40,7 +40,11 @@ Deploys to **Vercel**. Data, admin accounts and the activity log live in **Supab
 
 1. Create a project. A Mumbai (`ap-south-1`) region pairs with Vercel's `bom1` set in `vercel.json`. If you pick another region, change `regions` to match.
 2. **Realtime:** Project Settings → Realtime → make sure *public* channels are allowed (the default). Change notifications contain no data.
-3. **Create the schema.** Either paste `supabase/migrations/20261114000000_init.sql` into the SQL editor and run it, or run `npm run db:migrate` locally with `DATABASE_URL` set (step 3). The migration turns on Row Level Security with no policies, so Supabase's public REST API can't read any table. Only the portal's server can.
+3. **Create the schema**, either way:
+   - **SQL Editor:** open `supabase/setup.sql`, paste all of it into Supabase → SQL Editor and click Run. It is safe to run again. The file is generated from `supabase/migrations/` by `npm run db:bundle`.
+   - **Terminal:** run `npm run db:migrate` with `DATABASE_URL` set (step 4). This also creates the first super admin.
+
+   Either way, Row Level Security is enabled with no policies, so Supabase's public REST API can read nothing.
 4. Collect these values:
    - **Connection string:** Project Settings → Database → *Transaction pooler* URI (port `6543`). This is `DATABASE_URL`.
    - **Project URL, publishable key and secret key:** Project Settings → API Keys.
@@ -65,6 +69,8 @@ cp admins.example.csv admins.csv     # name,email,role,username — edit with yo
 npm run admins -- import admins.csv  # all-or-nothing; prints a temporary password for each
 npm run admins -- list               # who has access, last sign-in, slots used
 ```
+
+**No `DATABASE_URL` yet?** `npm run admins -- sql admins.csv` writes `admins-insert.sql` containing only bcrypt hashes. Paste it into the SQL Editor and run it, then delete the file. Leave the `password` column empty to get generated temporary passwords, which are printed once in your terminal.
 
 Roles: `super_admin`, `academic_admin`, `placement_admin`, `committee_member`. Send each temporary password privately; it must be changed at first sign-in. `admins.csv` is git-ignored.
 

@@ -12,7 +12,8 @@
     "db:status": "tsx src/db/cli.ts status",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "admins": "tsx src/db/admins.ts"
+    "admins": "tsx src/db/admins.ts",
+    "db:bundle": "tsx src/db/cli.ts bundle"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.15",
