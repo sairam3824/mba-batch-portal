@@ -14,9 +14,13 @@ export async function ensureBootstrapAdmin(db: DB) {
   if (config.databaseUrl && password === 'ChangeMe!2026') {
     throw new Error('Set BOOTSTRAP_ADMIN_PASSWORD to your own strong password before creating the first admin in Supabase');
   }
-  await db.query(
-    `INSERT INTO users (email, username, name, role, password_hash, must_change_password) VALUES ($1, $2, $3, 'super_admin', $4, $5)`,
-    [email.trim().toLowerCase(), username.trim().toLowerCase(), name, await hashPassword(password), config.isProd || !!config.databaseUrl],
+  const hash = await hashPassword(password);
+  // Inside a transaction so the change_log trigger records who created the account.
+  await db.tx((q) =>
+    q.query(
+      `INSERT INTO users (email, username, name, role, password_hash, must_change_password) VALUES ($1, $2, $3, 'super_admin', $4, $5)`,
+      [email.trim().toLowerCase(), username.trim().toLowerCase(), name, hash, config.isProd || !!config.databaseUrl],
+    ),
   );
   console.log(`[portal] first super admin created: ${email} (username "${username}")`);
 }

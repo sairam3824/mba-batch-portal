@@ -1,5 +1,6 @@
 // npm run db:migrate | db:seed | db:status — against DATABASE_URL (Supabase) or local PGlite.
 import { config } from '../config.js';
+import { runAs } from '../lib/actor.js';
 import { migrate, migrationFiles, openDatabase, type DB } from './index.js';
 import { ensureBootstrapAdmin, seedDemo } from './seed.js';
 
@@ -25,6 +26,12 @@ async function status(db: DB) {
   const admins = await db.query<{ role: string; n: number }>('SELECT role, count(*)::int AS n FROM users WHERE active GROUP BY role ORDER BY role').catch(() => []);
   console.log(`[status] active accounts: ${admins.map((a) => `${a.role}=${a.n}`).join(', ') || 'none'}`);
   console.log(`[status] realtime broadcast: ${config.supabase.url && config.supabase.key ? 'configured' : 'not configured (pages will poll)'}`);
+}
+
+/** Shows only host, port and database. Splits on the LAST '@' so passwords containing '@' never leak. */
+export function redactUrl(url: string) {
+  const at = url.lastIndexOf('@');
+  return at === -1 ? '(unparseable DATABASE_URL)' : `postgresql://****@${url.slice(at + 1)}`;
 }
 
 const cmd = process.argv[2] ?? 'status';
@@ -59,13 +66,15 @@ if (cmd === 'bundle') {
 
 const db = await openDatabase(config.databaseUrl, { caCert: config.databaseCaCert });
 try {
-  console.log(`[db] target: ${config.databaseUrl ? config.databaseUrl.replace(/\/\/([^:/@]+):[^@]+@/, '//$1:****@') : 'local PGlite (server/data/pglite)'}`);
+  console.log(`[db] target: ${config.databaseUrl ? redactUrl(config.databaseUrl) : 'local PGlite (server/data/pglite)'}`);
   if (cmd === 'status') {
     await status(db);
   } else {
-    await migrate(db);
-    await ensureBootstrapAdmin(db);
-    if (cmd === 'seed') await seedDemo(db);
+    await runAs({ id: null, label: `CLI (db:${cmd})` }, async () => {
+      await migrate(db);
+      await ensureBootstrapAdmin(db);
+      if (cmd === 'seed') await seedDemo(db);
+    });
     await status(db);
   }
 } catch (e) {
