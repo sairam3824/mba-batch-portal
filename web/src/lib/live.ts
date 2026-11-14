@@ -12,7 +12,8 @@ const TOPIC_KEYS: Record<Topic, string[]> = {
 };
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Publishable key (sb_publishable_…); the legacy anon key is still accepted.
+const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
 export const realtimeConfigured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 /**

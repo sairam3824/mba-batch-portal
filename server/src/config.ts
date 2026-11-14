@@ -51,8 +51,8 @@ export const config = {
   staticDir: env.STATIC_DIR ?? path.resolve(process.cwd(), '..', 'web', 'dist'),
   supabase: {
     url: env.SUPABASE_URL ?? '',
-    /** Service-role (or anon) key used only server-side to send Realtime broadcasts. */
-    key: env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_ANON_KEY ?? '',
+    /** Secret key (sb_secret_…, or legacy service_role) used only server-side to send Realtime broadcasts. */
+    key: env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || '',
     channel: env.REALTIME_CHANNEL ?? 'portal-changes',
   },
   bootstrapAdmin: {

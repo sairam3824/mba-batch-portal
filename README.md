@@ -43,7 +43,7 @@ Deploys to **Vercel**. Data, admin accounts and the activity log live in **Supab
 3. **Create the schema.** Either paste `supabase/migrations/20261114000000_init.sql` into the SQL editor and run it, or run `npm run db:migrate` locally with `DATABASE_URL` set (step 3). The migration turns on Row Level Security with no policies, so Supabase's public REST API can't read any table. Only the portal's server can.
 4. Collect these values:
    - **Connection string:** Project Settings → Database → *Transaction pooler* URI (port `6543`). This is `DATABASE_URL`.
-   - **Project URL, anon key and service role key:** Project Settings → API.
+   - **Project URL, publishable key and secret key:** Project Settings → API Keys.
 
 ### 2. Create the first super admin
 
@@ -77,9 +77,9 @@ Import the repository. `vercel.json` already sets the build, the output director
 | `DATABASE_URL` | Supabase transaction-pooler URI |
 | `JWT_SECRET` | `openssl rand -hex 48` |
 | `SUPABASE_URL` | `https://<project>.supabase.co` |
-| `SUPABASE_SERVICE_ROLE_KEY` | service role key (server only) |
+| `SUPABASE_SECRET_KEY` | secret key `sb_secret_…` (server only) |
 | `VITE_SUPABASE_URL` | same project URL |
-| `VITE_SUPABASE_ANON_KEY` | anon public key (browser, used only for Realtime) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key `sb_publishable_…` (browser, used only for Realtime) |
 
 Deploy. Students use the site root, and admins sign in at **`/admin`**.
 
