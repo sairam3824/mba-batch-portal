@@ -1,5 +1,5 @@
 {
-  "name": "batch-portal",
+  "name": "mba-batch-portal",
   "private": true,
   "version": "1.0.0",
   "description": "Batch-wide academic and placement information portal for an MBA batch",
@@ -22,5 +22,11 @@
   "engines": {
     "node": ">=20"
   },
-  "type": "module"
+  "type": "module",
+  "license": "MIT",
+  "author": "Maruri Sai Rama Linga Reddy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sairam3824/mba-batch-portal.git"
+  }
 }

@@ -1,12 +1,33 @@
-# Batch Portal
+# MBA Batch Portal
 
-A batch-wide academic and placement information portal for an MBA batch. It has four sections: **Class Timetable**, **Important Dates**, **Placement Committee** and **Announcements**.
+[![CI](https://github.com/sairam3824/mba-batch-portal/actions/workflows/ci.yml/badge.svg)](https://github.com/sairam3824/mba-batch-portal/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+One place for an MBA batch to see its **class timetable**, **important dates**, **placement schedule** and **announcements**.
+
+Students open a link and read; nobody in the batch needs an account. A small group of admins (at most 10 accounts) signs in to keep the information current, and every change they make is logged.
+
+Built with React, Express and PostgreSQL. It runs on **Vercel** with **Supabase** as the database, or entirely on your laptop with an embedded Postgres and no setup.
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Quick start (local)](#quick-start-local)
+- [Deploy: Supabase + Vercel](#deploy-supabase--vercel)
+- [Scripts](#scripts)
+- [Project layout](#project-layout)
+- [Security notes](#security-notes)
+- [Contributing](#contributing)
+- [License](#license)
+
+## How it works
 
 - **Students don't sign in.** Anyone with the link can read the published timetable, dates, placement schedule and notices.
 - **Only admins sign in.** They are the only ones who can change shared information.
 - **Committee members** also sign in, read-only, to see committee-only placement events and confidential notes.
-
-Deploys to **Vercel**. Data, admin accounts and the activity log live in **Supabase** (Postgres).
+- Times and dates are in **Asia/Kolkata (IST)**.
 
 ## Features
 
@@ -33,6 +54,40 @@ Deploys to **Vercel**. Data, admin accounts and the activity log live in **Supab
 | Academic Admin | Timetable, class activities, important dates, academic announcements |
 | Placement Admin | Placement events and placement announcements, plus committee-only content |
 | Super Admin | Everything, including admin accounts and the sign-in log |
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Web app | React 18, React Router, TanStack Query, Vite, TypeScript |
+| API | Node.js 20+, Express 4, Zod validation, JWT session cookie, bcrypt |
+| Database | PostgreSQL: Supabase in production, [PGlite](https://pglite.dev) (embedded) for local development and tests |
+| Live updates | Supabase Realtime broadcast, with polling as a fallback |
+| Hosting | Vercel (static SPA + one serverless function) |
+| Tests | Vitest + Supertest against an in-memory Postgres |
+
+## Quick start (local)
+
+Requires Node.js 20 or newer. No database or `.env` is needed: with `DATABASE_URL` empty the server uses embedded Postgres (PGlite) stored in `server/data/pglite`.
+
+```bash
+git clone https://github.com/sairam3824/mba-batch-portal.git
+cd mba-batch-portal
+npm install
+npm run db:seed     # optional: a demo batch, dated relative to today
+npm run dev         # API on :4000, web app on http://localhost:5173
+```
+
+Open http://localhost:5173 to browse as a student, or http://localhost:5173/admin to sign in.
+
+Demo accounts created by `db:seed`:
+
+| Account | Password |
+|---|---|
+| `admin@batch.local` (super admin) | `ChangeMe!2026` |
+| `academic@batch.local`, `placement@batch.local`, `committee@batch.local` | `Password123` |
+
+These are for local use only. `db:seed` refuses to run against Supabase unless `ALLOW_DEMO_SEED=1` is set.
 
 ## Deploy: Supabase + Vercel
 
@@ -76,7 +131,7 @@ Roles: `super_admin`, `academic_admin`, `placement_admin`, `committee_member`. S
 
 ### 3. Vercel
 
-Import the repository. `vercel.json` already sets the build, the output directory, the API function and the SPA routing. Add these environment variables (Production and Preview):
+Import the repository into Vercel. `vercel.json` already sets the build, the output directory, the API function and the SPA routing. Add these environment variables (Production and Preview):
 
 | Variable | Value |
 |---|---|
@@ -91,32 +146,59 @@ Deploy. Students use the site root, and admins sign in at **`/admin`**.
 
 Future schema changes go in a new file in `supabase/migrations/`. Run `npm run db:migrate` (with `DATABASE_URL`) before deploying code that depends on it.
 
-## Local development
+## Scripts
 
-No setup needed. With `DATABASE_URL` empty, the server uses embedded Postgres (PGlite) in `server/data/pglite`.
+Run from the repository root.
 
-```bash
-npm install
-npm run db:seed     # optional: demo batch relative to today
-npm run dev         # API :4000, web http://localhost:5173
-npm test            # integration tests on in-memory Postgres
-npm run typecheck
-```
+| Command | What it does |
+|---|---|
+| `npm run dev` | API (port 4000) and web app (port 5173) with reload |
+| `npm run build` | Builds the web app to `web/dist` and the server to `server/dist` |
+| `npm start` | Runs the built server, which also serves `web/dist` when self-hosted |
+| `npm test` | Integration tests on in-memory Postgres |
+| `npm run typecheck` | TypeScript checks for server and web |
+| `npm run db:migrate` | Applies `supabase/migrations/` and creates the first super admin if none exists |
+| `npm run db:status` | Checks the connection, applied migrations and Row Level Security |
+| `npm run db:seed` | Loads demo data (local only, unless `ALLOW_DEMO_SEED=1`) |
+| `npm run db:bundle` | Regenerates `supabase/setup.sql` from the migrations |
+| `npm run admins -- <list\|add\|import\|sql>` | Lists admins, adds one, imports them from a CSV, or writes SQL for the Supabase SQL Editor |
 
-Demo admin accounts (password `Password123`): `academic@`, `placement@`, `committee@batch.local`. Super admin: `admin@batch.local` / `ChangeMe!2026`.
-
-## Layout
+## Project layout
 
 ```
 api/index.js                 Vercel function → server/dist/src/vercel.js
 supabase/migrations/         Postgres schema (source of truth)
+supabase/setup.sql           All migrations in one file, for the Supabase SQL Editor
 server/src
   auth/                      session cookie, role guards, permission policy
-  db/                        pg (Supabase) + PGlite adapters, migrate/seed CLI
+  db/                        pg (Supabase) + PGlite adapters, migrate/seed/admins CLI
   lib/                       audit + sign-in log, Realtime notify, IST time, validation
   modules/                   classes (sync logic), dates, placement, announcements,
-                             users, audit, dashboard, auth
+                             users, setup lists, audit, dashboard, auth
   shared/                    constants shared with the web app (@shared alias)
-server/test                  supertest integration tests
+server/test                  Supertest integration tests
 web/src                      React app (pages/, components/, lib/)
 ```
+
+## Security notes
+
+- Passwords are stored only as bcrypt hashes. New and reset accounts must choose a new password at first sign-in.
+- Sessions are httpOnly, `SameSite=Lax` cookies. Every write also requires a JSON body and an `X-Requested-With` header, so cross-site forms can't make changes.
+- Deactivating an account, resetting its password or changing its own password signs out its other sessions immediately.
+- Every table has Row Level Security enabled with no policies, so Supabase's public REST API exposes nothing. All reads go through the permission-checked API.
+- `audit_log` and `change_log` are append-only; the database rejects updates and deletes on them.
+- Never commit `.env`, `admins.csv` or `admins-insert.sql`; all three are git-ignored.
+
+If you find a security problem, please report it privately to the maintainer instead of opening a public issue.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+1. Fork the repository and create a branch.
+2. Make your change. Put schema changes in a new file in `supabase/migrations/`, then run `npm run db:bundle`.
+3. Run `npm run typecheck && npm test` before opening a pull request. CI runs the same checks plus the build.
+
+## License
+
+[MIT](LICENSE) © 2026 Maruri Sai Rama Linga Reddy
