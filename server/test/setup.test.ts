@@ -117,6 +117,13 @@ describe('tentative placement dates', () => {
     const confirmed = await placement.put(`/api/placement/${week.body.event.id}`, { ...base, date_precision: 'exact', date: '2030-12-03', start_time: '18:00', end_time: '19:30' });
     expect(confirmed.body.event).toMatchObject({ date_precision: 'exact', date: '2030-12-03', end_date: null, start_time: '18:00' });
 
+    // Rescheduling a confirmed event and then moving it back clears the reschedule.
+    const id = week.body.event.id;
+    const moved = await placement.post(`/api/placement/${id}/reschedule`, { date: '2030-12-05', start_time: '18:00', end_time: '19:30', reason: 'Clash' });
+    expect(moved.body.event).toMatchObject({ status: 'rescheduled', original_date: '2030-12-03', original_start_time: '18:00' });
+    const back = await placement.post(`/api/placement/${id}/reschedule`, { date: '2030-12-03', start_time: '18:00', end_time: '19:30' });
+    expect(back.body.event).toMatchObject({ status: 'scheduled', original_date: null, original_start_time: null, status_reason: null });
+
     // The database rejects inconsistent windows even if the API were bypassed.
     await expect(ctx.db.query("UPDATE placement_events SET end_date = '2030-11-01' WHERE id = $1", [month.body.event.id])).rejects.toThrow();
     await ctx.db.close();

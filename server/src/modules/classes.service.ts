@@ -361,7 +361,7 @@ export function createSeries(db: DB, input: SeriesInput, ctx: AuditCtx) {
 
 export function deleteSeries(db: DB, seriesId: number, from: string, ctx: AuditCtx) {
   return db.tx(async (q) => {
-    const series = await one(q, 'SELECT * FROM class_series WHERE id = $1', [seriesId]);
+    const series = await one<{ course_code: string; end_date: string }>(q, 'SELECT * FROM class_series WHERE id = $1', [seriesId]);
     if (!series) throw notFound('Recurring series not found');
     const linked = (await one<{ n: number }>(
       q,
@@ -371,7 +371,10 @@ export function deleteSeries(db: DB, seriesId: number, from: string, ctx: AuditC
     const removed = (await q.query('DELETE FROM classes WHERE series_id = $1 AND date >= $2 RETURNING id', [seriesId, from])).length;
     const remaining = (await one<{ n: number }>(q, 'SELECT count(*)::int AS n FROM classes WHERE series_id = $1', [seriesId]))!.n;
     if (remaining === 0) await q.query('DELETE FROM class_series WHERE id = $1', [seriesId]);
-    else await q.query('UPDATE class_series SET end_date = $1 WHERE id = $2', [addDays(from, -1), seriesId]);
+    // Only ever shorten the series: a cut-off after its end must not extend it.
+    else if (removed > 0 && addDays(from, -1) < series.end_date) {
+      await q.query('UPDATE class_series SET end_date = $1 WHERE id = $2', [addDays(from, -1), seriesId]);
+    }
     await audit(q, ctx, {
       entity: 'class_series',
       id: seriesId,

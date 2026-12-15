@@ -194,6 +194,10 @@ export function placementRouter(db: DB) {
           }
           const same = input.date === before.date && input.start_time === before.start_time && input.end_time === before.end_time;
           if (same && (!input.venue || input.venue === before.venue)) throw badRequest('The new slot is identical to the current one');
+          const originalDate = before.original_date ?? before.date;
+          const originalStart = before.original_date ? before.original_start_time : before.start_time;
+          // Moving the event back to where it was first planned clears the reschedule.
+          const back = input.date === originalDate && input.start_time === originalStart;
           return write(
             q,
             before.id,
@@ -202,10 +206,10 @@ export function placementRouter(db: DB) {
               start_time: input.start_time,
               end_time: input.end_time,
               venue: input.venue ?? before.venue,
-              status: 'rescheduled',
-              status_reason: input.reason,
-              original_date: before.original_date ?? before.date,
-              original_start_time: before.original_date ? before.original_start_time : before.start_time,
+              status: back ? 'scheduled' : 'rescheduled',
+              status_reason: back ? null : input.reason,
+              original_date: back ? null : originalDate,
+              original_start_time: back ? null : originalStart,
             },
             ctx,
           );

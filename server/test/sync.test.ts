@@ -212,5 +212,14 @@ describe('recurring classes', () => {
 
     const del = await admin.del(`/api/classes/series/${res.body.series_id}?from=2030-01-09`);
     expect(del.body).toMatchObject({ removed: 2, remaining: 1 });
+    const series = await ctx.db.query<{ end_date: string }>('SELECT end_date FROM class_series WHERE id = $1', [res.body.series_id]);
+    expect(series[0].end_date).toBe('2030-01-08');
+
+    // A cut-off after the series has ended removes nothing and must not extend it.
+    const late = await admin.del(`/api/classes/series/${res.body.series_id}?from=2030-06-01`);
+    expect(late.body).toMatchObject({ removed: 0, remaining: 1 });
+    const unchanged = await ctx.db.query<{ end_date: string }>('SELECT end_date FROM class_series WHERE id = $1', [res.body.series_id]);
+    expect(unchanged[0].end_date).toBe('2030-01-08');
+    await ctx.db.close();
   });
 });
